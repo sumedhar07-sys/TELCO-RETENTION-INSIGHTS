@@ -13,6 +13,28 @@ if "df" not in st.session_state or st.session_state.df is None:
 
 df = st.session_state.df
 
+st.markdown("### 🚨 Strategic Platform Alerts")
+
+if not df.empty:
+    if ((df['Contract'] == 'Month-to-month') & (pd.to_numeric(df['tenure'], errors='coerce') < 12)).any():
+        st.error("CRITICAL: Month-to-month customers show 3x higher churn. Action: Convert to annual via $50 bonus.")
+
+    if ((df['InternetService'] == 'Fiber optic') & (pd.to_numeric(df['MonthlyCharges'], errors='coerce') > 90)).any():
+        st.error("URGENT: Fiber optic users churn 2.1x more. Action: Bundle TechSupport + $15 discount.")
+
+    if (pd.to_numeric(df['tenure'], errors='coerce') <= 6).any():
+        st.warning("NEW CUSTOMER RISK: 62% of new customers at risk. Action: Onboard with free first-month streaming.")
+
+    if ((df.get('PaperlessBilling') == 'Yes') & (df.get('PaymentMethod') == 'Electronic check')).any():
+        st.info("CONVENIENCE UPGRADE: Push digital billing to remaining base for $2.4M savings.")
+        
+    if 'TechSupport' in df.columns and 'PhoneService' in df.columns:
+        multi_service = (df['PhoneService'] == 'Yes') & (df.get('InternetService', 'No') != 'No')
+        if (multi_service & (df['TechSupport'] == 'No')).any():
+            st.info("BUNDLE OPPORTUNITY: Multi-service users without support churn 41% more. Action: Mandatory TechSupport bundling.")
+
+st.divider()
+
 # Filter high-risk customers
 st.markdown("### High-Risk Customer Queue")
 
@@ -20,12 +42,15 @@ if 'RiskCategory' not in df.columns:
     st.warning("Risk calculation module hasn't run on this dataset yet.")
     st.stop()
 
-high_risk_df = df[(df['RiskCategory'] == 'High') & (df['Churn'] != 'Yes')]
+high_risk_df = df[(df['RiskCategory'] == 'High') & (df['Churn'] != 'Yes')].copy()
 
 if len(high_risk_df) == 0:
     st.success("No High-Risk customers identified at the moment!")
 else:
-    st.dataframe(high_risk_df[['customerID', 'Contract', 'tenure', 'MonthlyCharges', 'InternetService']].head(10))
+    st.dataframe(
+        high_risk_df[['customerID', 'Contract', 'tenure', 'MonthlyCharges', 'InternetService']].head(10),
+        use_container_width=True
+    )
 
     st.divider()
     

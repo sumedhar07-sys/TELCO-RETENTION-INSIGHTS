@@ -113,3 +113,5 @@ with col6:
         fig_heat = px.imshow(cross_tab, text_auto=".1f", aspect="auto", title="Internet Service vs Churn Rate %")
         fig_heat.update_layout(height=350)
         st.plotly_chart(fig_heat, use_container_width=True)
+
+

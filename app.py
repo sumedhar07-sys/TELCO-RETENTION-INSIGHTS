@@ -1,6 +1,7 @@
 import streamlit as st
 import os
 import sqlite3
+import pipeline
 
 # Set page config
 st.set_page_config(
@@ -74,24 +75,20 @@ def login():
             
             st.markdown("<div style='text-align: right;'><a href='#'>Forgot password?</a></div><br>", unsafe_allow_html=True)
             
-            col1, col2 = st.columns([1, 1])
-            with col1:
-                submit = st.form_submit_button("Login 🚀", use_container_width=True)
-            with col2:
-                demo_login = st.form_submit_button("Demo Login 🎯", use_container_width=True)
+            submit = st.form_submit_button("Login 🚀", use_container_width=True)
                 
-            if submit or demo_login:
-                if demo_login or (email and password):
+            if submit:
+                if email and password:
                     with st.spinner("Authenticating and fetching data from server..."):
                         import pipeline
                         df = pipeline.load_cleaned_data()
                         if df is not None:
                             st.session_state.df = df
                             st.session_state.logged_in = True
-                            st.session_state.username = email if email else "Demo User"
+                            st.session_state.username = email
                             st.rerun()
                 else:
-                    st.error("Please enter your credentials or use the Demo Login.")
+                    st.error("Please enter your email and password.")
 
 def logout():
     st.session_state.logged_in = False
@@ -103,9 +100,18 @@ def logout():
 # --- Main Application Logic ---
 init_db()
 
+@st.cache_data(ttl=3600)
+def fetch_data():
+    return pipeline.load_cleaned_data()
+
 if not st.session_state.logged_in:
     login()
 else:
+    # Ensure data is loaded
+    if "df" not in st.session_state or st.session_state.df is None:
+        with st.spinner("Fetching data from server..."):
+            st.session_state.df = fetch_data()
+
     # Sidebar components
     st.sidebar.markdown(f"<h2>ChurnGuard</h2>", unsafe_allow_html=True)
     st.sidebar.markdown(f"👤 Logged in as: **{st.session_state.username}**")
@@ -117,11 +123,13 @@ else:
     pages = [
         st.Page("pages/1_home.py", title="Home Dashboard", icon="🏠"),
         st.Page("pages/2_dashboard.py", title="Analytics Dashboard", icon="📊"),
-        st.Page("pages/3_risk_calculator.py", title="Risk Prediction", icon="🧮"),
+        st.Page("pages/3_tableau_dashboard.py", title="Tableau Analytics", icon="📈"),
+    ]
+    
+    pages.extend([
         st.Page("pages/4_retention_hub.py", title="Retention Strategy", icon="🛠️"),
         st.Page("pages/5_feedback.py", title="Feedback Collection", icon="📝"),
-        st.Page("pages/6_tableau_dashboard.py", title="Tableau Analytics", icon="📈"),
-    ]
+    ])
     
     pg = st.navigation(pages)
     pg.run()
